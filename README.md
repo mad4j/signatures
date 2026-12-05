@@ -2,42 +2,51 @@
 
 ## Brainfuck
 
-geeky signature (148 bytes; 5.7 instructions per character)
+geeky signature (138 bytes; 5.3 instructions per character)
 
 ```bf
-+++++++++[>>---->++>
-+++>+++>++>--[++++++
-+++<]<-]>>>+.---.>++
-.>---.>++.<+++.>.<<<
-<+.>>+.>.+.----.<+++
-+.<.>-----.>.>>+.<++
-.<<-.<.>>.<-.<<.>++.
->+++.--.
+>----[[------<+>>---
+->>----<<<]->]<<<<<-
+--.---.<-.<<<++.<++.
+>+++.<.<++++.>>>>.--
+-.+.----.<.>>>.>-.--
+---.>+.<--.<<-.>.<<.
+<<.<<.>--.>+++.--.
 ```
 
 
-![signature](brainfuck/bf-signature-148.png)
+![signature](brainfuck/bf-signature-138.png)
 
 ### How it works
 
-Create the following values at the first places of memory ```0, 0, 45, 99, 108, 108, 99, 63```
+The program needs 8-bit cells that wrap around (`0 - 1 = 255`).
+
+Create the following values at the first places of memory ```42, 99, 103, 115, 111, 111, 103, 111, 63```
 
 ```bf
-+++++++++[>>---->++>+++>+++>++>--[+++++++++<]<-]
+>----[[------<+>>---->>----<<<]->]
 ```
 
-The inner loop multiplies the seed (9) by the inner increment to produce each base value:
+The inner loop `[------<+>>---->>----<<<]` works on the current cell `c`. On each pass it does `c -= 6`, `(c-1) += 1`, `(c+1) -= 4` and `(c+3) -= 4`, until `c` wraps to 0. Then `->` sets `c` to 255 and moves right: if the new cell is not 0, the outer `]` runs the same code on it. So the setup is a cascade over cells 1 to 10:
+
+* the `-4` steps pre-load the cells that come next, which sets how many passes each of them takes (42, 100, 104, 116, 112, 112, 104, 112, 64 and 16);
+* each pass adds 1 to the previous cell, which holds 255, so after `n` passes it ends at `n - 1` (cell 0, which starts from 0, ends at 42);
+* the cascade stops at cell 11, where the `-4` steps add up to `-512`, which is 0.
+
+The values created, and the letters printed from each cell:
 
 | Cell | Value | Notes |
 |------|-------|-------|
-| 0    |   0   | loop counter (exhausted) |
-| 1    |   0   | unused |
-| 2    |  45   | `−` — base offset (9 × −5 = −45 → wrapped) |
-| 3    |  99   | `c` — 9 × 11 |
-| 4    | 108   | `l` — 9 × 12 |
-| 5    | 108   | `l` — 9 × 12 |
-| 6    |  99   | `c` — extra precomputed base (saves movements in output) |
-| 7    |  63   | `?` — 9 × 7 |
+| 0    |  42   | `*` — prints `.` `.` |
+| 1    |  99   | `c` — prints `e` `e` `c` |
+| 2    | 103   | `g` — prints `i` `l` `l` `o` `m` |
+| 3    | 115   | `s` — prints `s` |
+| 4    | 111   | `o` — prints `o` `l` `m` `i` `i` |
+| 5    | 111   | `o` — prints `n` `m` |
+| 6    | 103   | `g` — prints `d` `a` `a` `a` |
+| 7    | 111   | `o` — prints `n` `i` `g` |
+| 8    |  63   | `?` — prints `@` |
+| 9–13 | 15, 255, 0, 0, 192 | unused leftovers (the pointer is left on cell 11) |
 
 Then dump each letter by navigating between cells and adjusting values with `+`/`-`:
 
@@ -46,7 +55,9 @@ Then dump each letter by navigating between cells and adjusting values with `+`/
 100 97 110 105 101 108 101 46 111 108 109 105 115 97 110 105 64 103 109 97 105 108 46 99 111 109 
 ```
 
-The extra `99` cell (compared to the 151-char solution) costs 3 characters in the init loop but saves 6 in the output section, for a net gain of 3 characters.
+Compared with the previous 148-byte solution, the setup shrinks from 48 to 34 bytes while the output code grows from 100 to 104 bytes, for a net gain of 10 bytes.
+
+The program was found by a computer search rather than by hand: setup loops of this kind are enumerated and, for each one, the shortest output code is computed exactly with dynamic programming. Its optimality is not proven.
 
 ### Tools
 
