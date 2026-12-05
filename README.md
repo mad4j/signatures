@@ -2,51 +2,50 @@
 
 ## Brainfuck
 
-geeky signature (138 bytes; 5.3 instructions per character)
+geeky signature (128 bytes; 4.9 instructions per character)
 
 ```bf
->----[[------<+>>---
-->>----<<<]->]<<<<<-
---.---.<-.<<<++.<++.
->+++.<.<++++.>>>>.--
--.+.----.<.>>>.>-.--
----.>+.<--.<<-.>.<<.
-<<.<<.>--.>+++.--.
++[>---->>++++>>+<<[<
+]<<+]<<<.---.<<--.>>
+>>++.<++.>+++.<.<<<<
+--.>+.---.+.----.>-.
+>.<-----.<.<<.>>--.>
+-.>.<<++.+++.<.>>>++
+.<++.<+.
 ```
 
 
-![signature](brainfuck/bf-signature-138.png)
+![signature](brainfuck/bf-signature-128.png)
 
 ### How it works
 
 The program needs 8-bit cells that wrap around (`0 - 1 = 255`).
 
-Create the following values at the first places of memory ```42, 99, 103, 115, 111, 111, 103, 111, 63```
+Create the following values at the first places of memory ```64, 64, 48, 112, 116, 100, 99, 103```
 
 ```bf
->----[[------<+>>---->>----<<<]->]
++[>---->>++++>>+<<[<]<<+]
 ```
 
-The inner loop `[------<+>>---->>----<<<]` works on the current cell `c`. On each pass it does `c -= 6`, `(c-1) += 1`, `(c+1) -= 4` and `(c+3) -= 4`, until `c` wraps to 0. Then `->` sets `c` to 255 and moves right: if the new cell is not 0, the outer `]` runs the same code on it. So the setup is a cascade over cells 1 to 10:
+The loop body starts on a cell `h` (cell 0 at first). On each pass it does `(h+1) -= 4`, `(h+3) += 4` and `(h+5) += 1`, then `[<]` moves left until it finds a 0 cell. Cell `h+2` is always 0, so the pointer normally stops there and `<<+` goes back to `h` and adds 1 to it: the next pass starts on the same cell. But when `(h+3)` has just wrapped to 0, `[<]` does not move, `<<+` lands on `h+1` instead and the next pass starts one cell to the right. So the setup is a cascade of stages, one for each cell from 0 to 8:
 
-* the `-4` steps pre-load the cells that come next, which sets how many passes each of them takes (42, 100, 104, 116, 112, 112, 104, 112, 64 and 16);
-* each pass adds 1 to the previous cell, which holds 255, so after `n` passes it ends at `n - 1` (cell 0, which starts from 0, ends at 42);
-* the cascade stops at cell 11, where the `-4` steps add up to `-512`, which is 0.
+* a stage ends when `(h+3)` wraps to 0, that is after `(256 - v) / 4` passes, where `v` is the value it holds when the stage starts. Each pass of the stage two cells before added 1 to it, so `v` is the number of passes of that stage, and cells 0 to 7 take 64, 64, 48, 48, 52, 52, 51 and 51 passes (the first two start from `v = 0`);
+* every cell collects `+1` per pass of its own stage, `-4` per pass of the previous stage, `+4` per pass of the stage three cells before and `+1` per pass of the stage five cells before: cell 3, for instance, ends at `48 - 4 * 48 + 4 * 64 = 112`;
+* on cell 8, `v = 51` is not a multiple of 4, so `(h+3)` never wraps: the loop ends after 203 passes, when cell 8 itself wraps to 0.
 
 The values created, and the letters printed from each cell:
 
 | Cell | Value | Notes |
 |------|-------|-------|
-| 0    |  42   | `*` — prints `.` `.` |
-| 1    |  99   | `c` — prints `e` `e` `c` |
-| 2    | 103   | `g` — prints `i` `l` `l` `o` `m` |
-| 3    | 115   | `s` — prints `s` |
-| 4    | 111   | `o` — prints `o` `l` `m` `i` `i` |
-| 5    | 111   | `o` — prints `n` `m` |
-| 6    | 103   | `g` — prints `d` `a` `a` `a` |
-| 7    | 111   | `o` — prints `n` `i` `g` |
-| 8    |  63   | `?` — prints `@` |
-| 9–13 | 15, 255, 0, 0, 192 | unused leftovers (the pointer is left on cell 11) |
+| 0    |  64   | `@` — unused |
+| 1    |  64   | `@` — prints `@` |
+| 2    |  48   | `0` — prints `.` `.` |
+| 3    | 112   | `p` — prints `n` `o` `l` `m` `i` `i` `g` `i` `l` `m` |
+| 4    | 116   | `t` — prints `s` `n` `m` `o` |
+| 5    | 100   | `d` — prints `d` `a` `a` `a` `c` |
+| 6    |  99   | `c` — prints `e` `e` |
+| 7    | 103   | `g` — prints `i` `l` |
+| 8–13 | 0, 212, 0, 95, 51, 203 | unused leftovers (the pointer is left on cell 8) |
 
 Then dump each letter by navigating between cells and adjusting values with `+`/`-`:
 
@@ -55,9 +54,9 @@ Then dump each letter by navigating between cells and adjusting values with `+`/
 100 97 110 105 101 108 101 46 111 108 109 105 115 97 110 105 64 103 109 97 105 108 46 99 111 109 
 ```
 
-Compared with the previous 148-byte solution, the setup shrinks from 48 to 34 bytes while the output code grows from 100 to 104 bytes, for a net gain of 10 bytes.
+Compared with the previous 138-byte solution, the setup shrinks from 34 to 25 bytes while the output code goes from 104 to 103 bytes, for a net gain of 10 bytes.
 
-The program was found by a computer search rather than by hand: setup loops of this kind are enumerated and, for each one, the shortest output code is computed exactly with dynamic programming. Its optimality is not proven.
+The program was found by a computer search rather than by hand: candidate setup loops are mutated and selected by simulated annealing and, for each one, the shortest output code is computed exactly with dynamic programming. Its optimality is not proven.
 
 ### Tools
 
