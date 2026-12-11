@@ -2,7 +2,7 @@
 
 ## Brainfuck
 
-geeky signature (127 bytes; 4.9 instructions per character)
+geeky signature (127 characters; 4.9 instructions per character)
 
 ```bf
 +[>+>>>++++>+>+>----
