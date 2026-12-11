@@ -14,6 +14,9 @@ geeky signature (127 bytes; 4.9 instructions per character)
 .<<.--.
 ```
 
+
+![signature](brainfuck/bf-signature-127.png)
+
 ### How it works
 
 The program needs 8-bit cells that wrap around (`0 - 1 = 255`).
